@@ -1,4 +1,4 @@
-const CACHE = 'maid-nem-v37';
+const CACHE = 'maid-nem-v38';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(
