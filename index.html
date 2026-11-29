@@ -2900,7 +2900,12 @@ function coRules(){const r=RG[key];$('co_rulePane').innerHTML=`<h1 style="margin
  +`<div class="aviso">Resumen de apoyo, no sustituye el reglamento. En torneos escolares manda la convocatoria.</div><p style="margin-top:10px"><a href="${r.u}" target="_blank" rel="noopener">${r.t} ↗</a></p><div class="nota">El enlace necesita internet.</div>`}
 let key='b5',tool='move',tab='Pizarra',locked=false,sun=false,animOn=true,playing=false;
 let store={},cargado=false;
-async function cargarCoachStore(){ try{ store=(await dbGet('coaching_pizarra'))||{}; }catch(e){ store={}; } cargado=true; }
+async function cargarCoachStore(){
+ try{
+  store=(await Promise.race([dbGet('coaching_pizarra'), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),4000))]))||{};
+ }catch(e){ store={}; }
+ cargado=true;
+}
 async function guardarCoachStoreNow(){ try{ await dbSet('coaching_pizarra', store); }catch(e){} }
 const guardarCoachStore=debounce(guardarCoachStoreNow, 500);
 const DD=()=>{const s=S[key];return Math.max(s.W,s.H)};
