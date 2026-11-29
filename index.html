@@ -510,8 +510,9 @@ select:focus,textarea:focus,input:focus{outline:3px solid color-mix(in srgb,var(
     <button id="co_undo">Deshacer</button><button id="co_clear">Borrar trazos</button><button id="co_cone">+ Cono</button>
     <button id="co_rival">Rival</button><button id="co_reset">Reiniciar</button><button id="co_lock">Bloquear</button>
     <button id="co_sun">Modo sol</button><button id="co_anim" class="on">Transición</button><button id="co_png">Guardar imagen</button>
+    <button id="co_ejecutar" style="background:#c8f25a;color:#10200f;font-weight:700">▶️ Ejecutar jugada</button>
    </div>
-   <div class="nota">Pase: línea punteada · Desplazamiento: línea continua · Conducción o bote: línea ondulada. Para quitar un cono, usa Deshacer o Reiniciar.</div>
+   <div class="nota">Pase: línea punteada · Desplazamiento: línea continua · Conducción o bote: línea ondulada. Para quitar un cono, usa Deshacer o Reiniciar. Dibuja una línea desde cerca de una ficha y toca "▶️ Ejecutar jugada" para que se mueva sola por esa trayectoria.</div>
   </div>
   <div id="co_playPane" class="hide">
    <div class="row"><button id="co_addStep">Guardar paso</button><button id="co_play">Reproducir</button><button id="co_delStep">Quitar último</button></div>
@@ -2938,6 +2939,7 @@ function render(draw){const s=S[key],q=stg(),v=view();svgEl.setAttribute('viewBo
  svgEl.innerHTML=h;$('co_note').textContent=s.note+(key==='b5'?` No-hit a ${q.u15?'3':'4.5'} m (línea diagonal).`:'');
  $('co_rival').classList.toggle('on',q.rival);$('co_rival').textContent=key==='b5'?'Ofensiva':'Rival';
  $('co_undo').disabled=!q.hist.length;$('co_play').disabled=q.steps.length<2;
+ $('co_ejecutar').disabled=playing||!q.str.length;
  $('co_steps').innerHTML=q.steps.map((_,i)=>`<button data-i="${i}">Paso ${i+1}</button>`).join('')}
 const pos=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svgEl.getScreenCTM().inverse());return[+p.x.toFixed(2),+p.y.toFixed(2)]};
 let drag=null;
@@ -3000,6 +3002,46 @@ function session(){const q=stg(),F=[['obj','Objetivo'],['cat','Grupo o categorí
 $('co_enter').onclick=async()=>{if(!cargado) await cargarCoachStore();$('co_home').classList.add('hide');$('co_app').classList.remove('hide');ui();render(true)};
 $('co_back').onclick=()=>{$('co_app').classList.add('hide');$('co_home').classList.remove('hide')};
 $('co_exit').onclick=()=>{document.getElementById('coachScreen').style.display='none';document.getElementById('dashboardView').style.display='block'};
+function pathLength(p){let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return L}
+function pointAtFraction(p,u){
+ if(p.length<2)return p[0];
+ const total=pathLength(p);
+ if(total===0)return p[0];
+ let target=total*u,acc=0;
+ for(let i=1;i<p.length;i++){
+  const d=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
+  if(acc+d>=target){const t=d?(target-acc)/d:0;return [p[i-1][0]+(p[i][0]-p[i-1][0])*t,p[i-1][1]+(p[i][1]-p[i-1][1])*t]}
+  acc+=d}
+ return p[p.length-1]}
+function ejecutarJugada(){
+ const q=stg();
+ if(playing||!q.str.length)return;
+ const used=new Set(),moves=[];
+ q.str.forEach(s=>{
+  if(!s.p||s.p.length<2)return;
+  const start=s.p[0];
+  let best=null,bd=DD()*.08;
+  q.tok.forEach(t=>{
+   if(used.has(t.id))return;
+   if(t.k==='b'&&!q.rival)return;
+   const d=Math.hypot(t.x-start[0],t.y-start[1]);
+   if(d<bd){bd=d;best=t}});
+  if(best){used.add(best.id);moves.push({tok:best,path:s.p})}});
+ if(!moves.length)return;
+ snap();
+ playing=true;render();
+ const dur=1300,t0=performance.now();
+ const f=now=>{
+  const u=Math.min(1,(now-t0)/dur),e=u<.5?2*u*u:1-2*(1-u)**2;
+  moves.forEach(m=>{
+   const[x,y]=pointAtFraction(m.path,e);
+   m.tok.x=x;m.tok.y=y;
+   const elT=$('t_'+m.tok.id);
+   if(elT)elT.setAttribute('transform',`translate(${x} ${y})`)});
+  if(u<1)requestAnimationFrame(f);
+  else{playing=false;guardarCoachStore();render()}};
+ requestAnimationFrame(f)}
+$('co_ejecutar').onclick=()=>ejecutarJugada();
 window.abrirCoaching=function(){
  document.getElementById('dashboardView').style.display='none';
  document.getElementById('coachScreen').style.display='block';
