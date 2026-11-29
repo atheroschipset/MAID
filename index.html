@@ -2681,6 +2681,11 @@ async function mostrarSegunLicencia(){
    if(motivo==='otro_dispositivo'){ msg = 'Tu licencia está activa en otro dispositivo. Comunícate con el desarrollador para resolver tu caso.'; const dm=el('deviceLockModal'); if(dm) dm.style.display='flex'; }
    if(error && !data) msg = 'No se pudo verificar tu licencia (revisa tu conexión a internet) e intenta de nuevo, o ingresa tu código.';
    const m = el('licGateMsg'); if(m) m.textContent = msg;
+ if(msg){
+  var _aw=document.getElementById('appWrap'); if(_aw) _aw.style.display='none';
+  var _ev=document.getElementById('escuelasView'); if(_ev) _ev.style.display='none';
+  var _cs=document.getElementById('coachScreen'); if(_cs) _cs.style.display='none';
+ }
   }
  } else {
   if(lg) lg.style.display='none';
