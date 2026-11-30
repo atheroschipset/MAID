@@ -3059,4 +3059,29 @@ window.abrirCoaching=function(){
 })();
 </script>
 
+<script>
+(function(){
+ 'use strict';
+ var _orig = window.mostrarSegunLicencia;
+ if(typeof _orig !== 'function') return;
+ var firstDone = false;
+ window.mostrarSegunLicencia = async function(){
+  if(firstDone) return _orig.apply(this, arguments);
+  var lg = document.getElementById('licGate');
+  var wasVisible = lg && lg.style.display === 'flex';
+  var r = await _orig.apply(this, arguments);
+  var isVisible = lg && lg.style.display === 'flex';
+  if(isVisible && !wasVisible){
+   lg.style.display = 'none';
+   setTimeout(function(){
+    firstDone = true;
+    _orig();
+   }, 900);
+  } else {
+   firstDone = true;
+  }
+  return r;
+ };
+})();
+</script>
 </body></html>
