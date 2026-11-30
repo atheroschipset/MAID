@@ -168,6 +168,25 @@ h1,h2,h3,.card h2,button,.tabbtn{font-family:"Barlow Condensed",Barlow,system-ui
 .asisBarra i{display:block;height:100%;background:var(--verde)}
 .asisTabla td.bajo .asisBarra i{background:#e8892b}
 @media (max-width:420px){.asisBtn{width:34px;height:34px;min-height:34px}.asisFila{gap:6px}}
+.notaBtn{flex:none;width:38px;height:38px;min-height:38px;padding:0;border-radius:9px;background:transparent;color:var(--fg);border:1px dashed var(--line);font-size:1rem;position:relative}
+.notaBtn.tiene{border-style:solid;border-width:2px}
+.notaPunto{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 1px;vertical-align:middle;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.notaPunto.neg{background:#c23b3b}.notaPunto.med{background:#3d78c2}.notaPunto.pos{background:#2f8a3e}
+.notaBtn .notaPunto{position:absolute;top:-5px;right:-5px}
+.notaVer{background:transparent;border:0;padding:4px;min-height:28px;display:block;margin:2px auto 0}
+#notaModal{display:none;position:fixed;inset:0;z-index:215;background:rgba(0,0,0,.6);align-items:flex-start;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px;overflow-y:auto}
+#notaModal .card{max-width:520px;width:100%;margin:auto 0}
+#notaModal textarea{width:100%;min-height:96px}
+.notaTipos{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.notaTipo{flex:1 1 130px;background:transparent;color:var(--fg);border:2px solid var(--line)}
+.notaTipo.on.neg{background:#c23b3b;border-color:#c23b3b;color:#fff}
+.notaTipo.on.med{background:#3d78c2;border-color:#3d78c2;color:#fff}
+.notaTipo.on.pos{background:#2f8a3e;border-color:#2f8a3e;color:#fff}
+.notaItem{border:1px solid var(--line);border-left-width:6px;border-radius:8px;padding:8px 10px;margin-top:8px}
+.notaItem.neg{border-left-color:#c23b3b}.notaItem.med{border-left-color:#3d78c2}.notaItem.pos{border-left-color:#2f8a3e}
+.notaItem p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
+.notaItem button{padding:4px 10px;min-height:32px;margin-right:6px;background:transparent;color:var(--accent);border:1px solid var(--line)}
+@media print{#notaModal{display:none !important}.notaBtn{display:none !important}}
 /* Organizar planeación */
 .segmento{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .segmento label{display:inline-flex;align-items:center;margin:0;padding:9px 16px;min-height:42px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;font-size:1rem;letter-spacing:.03em;color:var(--fg);opacity:1;position:relative}
@@ -765,6 +784,7 @@ select:focus,textarea:focus,input:focus{outline:3px solid color-mix(in srgb,var(
  </div>
 </div>
 <div class="asisLeyenda"><span class="asisChip A">A</span> Asistió <span class="asisChip R">R</span> Retardo <span class="asisChip F">F</span> Falta <span class="asisChip J">J</span> Justificada</div>
+<div class="asisLeyenda">Notas (📝): <span><i class="notaPunto neg"></i> Negativa</span> <span><i class="notaPunto med"></i> Médica</span> <span><i class="notaPunto pos"></i> Positiva</span></div>
 <div class="info" id="asisDiaInfo"></div>
 <div class="asisLista" id="asisLista"></div>
 </div>
@@ -781,8 +801,28 @@ select:focus,textarea:focus,input:focus{outline:3px solid color-mix(in srgb,var(
 </div>
 <div class="card noPrint" data-tab="asistencia" id="asisHistorialCard">
 <h2>Historial de asistencia por fecha</h2>
-<div class="info">A = asistió, R = retardo, F = falta, J = justificada. Los alumnos dados de baja (cambio de grupo) quedan marcados aquí pero ya no aparecen en el pase de lista.</div>
+<div class="info">A = asistió, R = retardo, F = falta, J = justificada. Los alumnos dados de baja (cambio de grupo) quedan marcados aquí pero ya no aparecen en el pase de lista. Toca un punto de color para leer la nota de ese día.</div>
 <div style="overflow-x:auto"><table class="asisTabla" id="asisHistorialTabla"></table></div>
+</div>
+
+<div id="notaModal" role="dialog" aria-modal="true" aria-labelledby="notaTitulo">
+ <div class="card">
+  <h2 id="notaTitulo">📝 Nota del alumno</h2>
+  <div><b id="notaAlumno"></b></div>
+  <div class="info" id="notaClase"></div>
+  <div id="notaListaDia"></div>
+  <label for="notaHora">Hora de la clase</label><input type="time" id="notaHora">
+  <label for="notaTexto">Nota</label><textarea id="notaTexto" maxlength="600" placeholder="Ej. Entró a clase, pero se rehúsa a trabajar."></textarea>
+  <label>Tipo de nota</label>
+  <div class="notaTipos" role="group" aria-label="Tipo de nota">
+   <button type="button" class="notaTipo neg" data-tipo="neg" onclick="notaElegirTipo('neg')">🔴 Negativa / no quiere</button>
+   <button type="button" class="notaTipo med" data-tipo="med" onclick="notaElegirTipo('med')">🔵 Médica</button>
+   <button type="button" class="notaTipo pos" data-tipo="pos" onclick="notaElegirTipo('pos')">🟢 Positiva</button>
+  </div>
+  <div class="info" id="notaAviso" style="display:none">En notas médicas anota solo lo necesario para evaluar, sin detalles de salud. Ej. "Reporta motivo médico; considerar en la evaluación".</div>
+  <button type="button" id="notaGuardarBtn" onclick="guardarNota()">Guardar nota</button>
+  <button type="button" onclick="cerrarNota()" style="background:transparent;color:var(--accent);border:1px solid var(--line)">Cerrar</button>
+ </div>
 </div>
 
 <div id="updateBanner" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--accent);color:var(--bg);padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px));align-items:center;justify-content:space-between;gap:10px;font-family:inherit;flex-wrap:wrap">
@@ -977,7 +1017,7 @@ async function cargarGrupo(){
  }
  currentGroupKey = k;
  await loadDiasInhabiles();
- await loadAlumnos(); await loadRubrica(); await loadImc(); await loadSesiones(); await loadAsistencia(); await loadConcentrado();
+ await loadAlumnos(); await loadRubrica(); await loadImc(); await loadSesiones(); await loadAsistencia(); await loadNotas(); await loadConcentrado();
  if(typeof actualizarIndicadores==='function') actualizarIndicadores();
  if(!gruposMetaCache[k] || gruposMetaCache[k].escuela_id !== currentEscuelaId){
   if(currentEscuelaId) guardarMetaGrupo(k, { escuela_id: currentEscuelaId });
@@ -1045,7 +1085,7 @@ function abrirCambiarPerfil(){
 async function dbDeleteGroup(groupSuffix){
  const { data: userData } = await sb.auth.getUser();
  if(!userData || !userData.user) return;
- const prefixes = ['alumnos_','rubrica_','imc_','sesiones_','criterios_','asistencia_'];
+ const prefixes = ['alumnos_','rubrica_','imc_','sesiones_','criterios_','asistencia_','notas_'];
  const keys = prefixes.map(p=>p+groupSuffix);
  await sb.from('maid_data').delete().eq('user_id', userData.user.id).in('storage_key', keys);
 }
@@ -1390,7 +1430,7 @@ el('saludModal').addEventListener('click', e=>{ if(e.target.id==='saludModal') c
 el('saludModal').addEventListener('keydown', e=>{ if(e.key==='Escape') cerrarSalud(); });
 function syncRubricaLen(){ if(typeof rubricaPorFecha!=='undefined'){ Object.keys(rubricaPorFecha).forEach(d=>{ if(Array.isArray(rubricaPorFecha[d])) rubricaPorFecha[d].length=alumnos.length; }); } if(typeof rubrica!=='undefined'){ rubrica.length=alumnos.length; if(typeof renderRubrica==='function') renderRubrica(); } if(typeof imc!=='undefined'){ imc.length=alumnos.length; if(typeof renderImc==='function') renderImc(); } }
 function addAlumno(){ alumnos.push(blankAlumno()); saveAlumnos(); renderAlumnos(); syncRubricaLen(); }
-function removeAlumno(i){ if(typeof asistenciaQuitarAlumno==='function') asistenciaQuitarAlumno(i); alumnos.splice(i,1); saveAlumnos(); renderAlumnos(); syncRubricaLen(); }
+function removeAlumno(i){ if(typeof asistenciaQuitarAlumno==='function') asistenciaQuitarAlumno(i); notasQuitarAlumno(i); alumnos.splice(i,1); saveAlumnos(); renderAlumnos(); syncRubricaLen(); }
 function generarAlumnos(){
  const n = parseInt(el('genN').value)||42;
  alumnos = Array.from({length:n}, blankAlumno);
@@ -2086,6 +2126,112 @@ function toggleDiaInhabilRubrica(){
  renderRubrica();
 }
 
+/* ===== Notas por alumno ===== */
+var notas = [];
+const NOTA_TIPOS = {neg:'Negativa', med:'Médica', pos:'Positiva'};
+let notaCtx = null;
+async function loadNotas(){
+ notas = [];
+ const v = await dbGet('notas_'+groupKey());
+ notas = Array.isArray(v) ? v : [];
+}
+async function saveNotas(grupo, lista){
+ const { data: userData } = await sb.auth.getUser();
+ if(!userData || !userData.user) throw new Error('sin sesión');
+ const { error } = await sb.from('maid_data').upsert({ user_id: userData.user.id, storage_key: 'notas_'+grupo, value: lista, updated_at: new Date().toISOString() }, { onConflict: 'user_id,storage_key' });
+ if(error) throw error;
+}
+function notasDe(i,d){ return notas.filter(n=>n.i===i && n.fecha===d); }
+function notaPuntos(lista){ return Object.keys(NOTA_TIPOS).filter(t=>lista.some(n=>n.tipo===t)).map(t=>`<i class="notaPunto ${t}"></i>`).join(''); }
+function notaBotonFila(i,d){
+ const l = notasDe(i,d);
+ const desc = l.length ? 'Ver notas: '+l.map(n=>NOTA_TIPOS[n.tipo]).join(', ') : 'Agregar nota';
+ return `<button type="button" class="notaBtn ${l.length?'tiene':''}" title="${desc}" aria-label="${desc}" onclick="abrirNota(${i},'${d}')">📝${notaPuntos(l)}</button>`;
+}
+function notaMarcaHistorial(i,d){
+ const l = notasDe(i,d); if(!l.length) return '';
+ return `<button type="button" class="notaVer" aria-label="Ver notas: ${l.map(n=>NOTA_TIPOS[n.tipo]).join(', ')}" onclick="abrirNota(${i},'${d}')">${notaPuntos(l)}</button>`;
+}
+function notaHoraSugerida(d){
+ const dia = new Date(d+'T12:00:00').getDay();
+ const f = (horarioSemanal||[]).find(h=>h.dia===dia && h.grupo===(currentGroupKey||groupKey()));
+ if(f && f.hora) return f.hora;
+ return d===new Date().toLocaleDateString('en-CA') ? new Date().toTimeString().slice(0,5) : '';
+}
+function fechaLarga(d){ return new Date(d+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long', day:'numeric', month:'long', year:'numeric'}); }
+function abrirNota(i,d){
+ if(!d){ alert('Elige la fecha de la clase.'); return; }
+ const nombre = (alumnos[i]&&alumnos[i].nombre) || '(sin nombre)';
+ notaCtx = { i, fecha:d, nombre, grupo: currentGroupKey||groupKey(), tipo:null, editId:null };
+ el('notaAlumno').textContent = nombre;
+ el('notaClase').textContent = 'Clase del '+fechaLarga(d)+' · Grupo '+el('gradoGrupoInfo').textContent;
+ notaLimpiar();
+ renderNotasDia();
+ el('notaModal').style.display = 'flex';
+}
+function notaLimpiar(){
+ notaCtx.editId = null;
+ el('notaHora').value = notaHoraSugerida(notaCtx.fecha);
+ el('notaTexto').value = '';
+ el('notaGuardarBtn').textContent = 'Guardar nota';
+ notaElegirTipo(null);
+}
+function cerrarNota(){ el('notaModal').style.display='none'; notaCtx=null; }
+function notaElegirTipo(t){
+ if(notaCtx) notaCtx.tipo = t;
+ document.querySelectorAll('#notaModal .notaTipo').forEach(b=>{ const on = b.dataset.tipo===t; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+ el('notaAviso').style.display = t==='med' ? 'block' : 'none';
+}
+function renderNotasDia(){
+ el('notaListaDia').innerHTML = notasDe(notaCtx.i, notaCtx.fecha).map(n=>`<div class="notaItem ${n.tipo}">
+  <b>${NOTA_TIPOS[n.tipo]}</b>${n.hora?' · clase de las '+escH(n.hora):''}
+  <p>${escH(n.texto)}</p>
+  <small>Registrada: ${new Date(n.creada).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})}${n.editada?' · editada: '+new Date(n.editada).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}):''}</small>
+  <div><button type="button" onclick="editarNota('${n.id}')">Editar</button><button type="button" onclick="borrarNota('${n.id}')">Borrar</button></div>
+ </div>`).join('');
+}
+function editarNota(id){
+ const n = notas.find(x=>x.id===id); if(!n) return;
+ notaCtx.editId = id;
+ el('notaHora').value = n.hora||'';
+ el('notaTexto').value = n.texto;
+ el('notaGuardarBtn').textContent = 'Guardar cambios';
+ notaElegirTipo(n.tipo);
+ el('notaTexto').focus();
+}
+async function aplicarNotas(nueva){
+ const btn = el('notaGuardarBtn'); btn.disabled = true;
+ try{
+  await saveNotas(notaCtx.grupo, nueva);
+  notas = nueva;
+  renderAsistencia();
+  return true;
+ }catch(e){
+  alert('No se pudo guardar. Revisa tu conexión e intenta de nuevo; tu texto sigue aquí.');
+  return false;
+ }finally{ btn.disabled = false; }
+}
+async function guardarNota(){
+ if(!notaCtx) return;
+ const texto = el('notaTexto').value.trim();
+ if(!texto){ alert('Escribe la nota.'); return; }
+ if(!notaCtx.tipo){ alert('Elige el tipo de nota: negativa, médica o positiva.'); return; }
+ const ahora = new Date().toISOString();
+ const datos = { texto, tipo: notaCtx.tipo, hora: el('notaHora').value };
+ const nueva = notaCtx.editId
+  ? notas.map(n=>n.id===notaCtx.editId ? Object.assign({}, n, datos, {editada: ahora}) : n)
+  : notas.concat(Object.assign({ id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), i: notaCtx.i, alumno: notaCtx.nombre, fecha: notaCtx.fecha, creada: ahora }, datos));
+ if(await aplicarNotas(nueva)) cerrarNota();
+}
+async function borrarNota(id){
+ if(!confirm('¿Borrar esta nota?')) return;
+ if(await aplicarNotas(notas.filter(n=>n.id!==id))){ notaLimpiar(); renderNotasDia(); }
+}
+function notasQuitarAlumno(i){
+ notas = notas.filter(n=>n.i!==i).map(n=>n.i>i ? Object.assign({}, n, {i:n.i-1}) : n);
+ saveNotas(currentGroupKey||groupKey(), notas).catch(()=>alert('No se pudieron actualizar las notas. Revisa tu conexión.'));
+}
+
 /* ===== Asistencia ===== */
 var asistencia = {};
 var chartAsis = null;
@@ -2157,7 +2303,7 @@ function renderAsistencia(){
  el('asisDiaInfo').textContent = !d ? 'Elige la fecha de la clase.' : (marcados ? `${marcados} de ${alumnos.length} alumnos marcados este día. Toca de nuevo una letra para quitarla.` : 'Aún no pasas lista este día. Usa "Todos asistieron" y luego marca solo las faltas y retardos.');
  el('asisLista').innerHTML = alumnos.map((a,i)=>{
    if(a && a.inactivo) return '';
-   return `<div class="asisFila"><span class="num">${i+1}</span><span class="nom">${escH((a&&a.nombre)||'(sin nombre)')}</span><span class="asisBtns" role="group" aria-label="Asistencia de ${escH((a&&a.nombre)||'alumno '+(i+1))}">${ASIS_CODES.map(k=>`<button type="button" class="asisBtn ${dia[i]===k?'on '+k:''}" aria-pressed="${dia[i]===k}" title="${{A:'Asistió',R:'Retardo',F:'Falta',J:'Justificada'}[k]}" onclick="asisMarcar(${i},'${k}')">${k}</button>`).join('')}</span></div>`;
+   return `<div class="asisFila"><span class="num">${i+1}</span><span class="nom">${escH((a&&a.nombre)||'(sin nombre)')}</span>${notaBotonFila(i,d)}<span class="asisBtns" role="group" aria-label="Asistencia de ${escH((a&&a.nombre)||'alumno '+(i+1))}">${ASIS_CODES.map(k=>`<button type="button" class="asisBtn ${dia[i]===k?'on '+k:''}" aria-pressed="${dia[i]===k}" title="${{A:'Asistió',R:'Retardo',F:'Falta',J:'Justificada'}[k]}" onclick="asisMarcar(${i},'${k}')">${k}</button>`).join('')}</span></div>`;
   }).join('') || '<div class="info">Primero agrega alumnos en la pestaña 5.</div>';
  const st = asisStats();
  const enRiesgo = st.porAlumno.filter(x=>x.pct!==null && x.pct<80).length;
@@ -2184,14 +2330,14 @@ function renderAsistencia(){
 }
 function renderAsistenciaHistorial(){
  const cont = el('asisHistorialTabla'); if(!cont) return;
- const fechas = Object.keys(asistencia).filter(d=>Array.isArray(asistencia[d])).sort();
+ const fechas = [...new Set([...Object.keys(asistencia).filter(d=>Array.isArray(asistencia[d])), ...notas.map(n=>n.fecha)])].sort();
  if(fechas.length===0){ cont.innerHTML = '<tr><td style="padding:8px" class="info">Aún no hay clases con lista registrada.</td></tr>'; return; }
  const head = '<tr><th>N°</th><th>Alumno</th>' + fechas.map(d=>`<th>${fechaCorta(d)}</th>`).join('') + '</tr>';
  const rows = alumnos.map((a,i)=>{
   const tag = (a&&a.inactivo) ? ' <span style="opacity:.65;font-size:.75em">(de baja)</span>' : '';
   const celdas = fechas.map(d=>{
    const v = (asistencia[d]||[])[i];
-   return v ? `<td><span class="asisChip ${v}">${v}</span></td>` : '<td>—</td>';
+   return `<td>${v ? `<span class="asisChip ${v}">${v}</span>` : '—'}${notaMarcaHistorial(i,d)}</td>`;
   }).join('');
   return `<tr><td>${i+1}</td><td>${escH((a&&a.nombre)||'(sin nombre)')}${tag}</td>${celdas}</tr>`;
  }).join('');
